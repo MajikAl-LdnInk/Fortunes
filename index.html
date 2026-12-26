@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Top of the Tree</title>
+<meta name="claude:search" content="A live party quiz where two teams guess the most popular survey answers. Players join on their phones and buzz in, a big screen shows a Christmas tree board that lights up tier by tier, and the quizmaster has a private control page with the answers, buzzers, scoring and a timed final. Cranberry red, evergreen and gold. Also: survey game show, family feud style quiz, buzzer app.">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--red:#a5142f;--deep:#6f0a20;--fir:#0d5a3c;--fir2:#0a4830;--snow:#fff8ea;--ink:#2b0a12;--gold:#ffc83d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--red);color:var(--snow);font:600 16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+p{margin:0}
+button,input,textarea,.btn{font:inherit;border:0;border-radius:12px;min-height:46px;padding:10px 16px}
+button,.btn{cursor:pointer;font-weight:800;background:var(--snow);color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center;touch-action:manipulation}
+button:disabled{opacity:.42;cursor:default}
+.gold{background:var(--gold)}.dark{background:var(--deep);color:var(--snow)}.green{background:var(--fir);color:#fff}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+input,textarea{width:100%;background:#fff;color:var(--ink);font-size:16px;border:2px solid #d9c9b4}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.wrap{max-width:1000px;margin:auto;padding:20px 16px 40px}
+.mid{min-height:100%;display:grid;align-content:center;gap:18px;max-width:560px}
+.mid h1{font-size:clamp(44px,12vw,76px)}
+.mid svg{width:min(210px,50vw)}
+.stack{display:grid;gap:12px}.row{display:flex;flex-wrap:wrap;gap:10px}.row>*{flex:1 1 130px}
+.note{font-size:14px}
+#net{position:fixed;left:0;right:0;bottom:0;background:var(--gold);color:var(--ink);padding:8px 16px;text-align:center;font-size:14px;z-index:9}#net:empty{display:none}
+
+/* board */
+.board{display:grid;gap:12px;grid-template:"a b" auto "q q" auto "t t" auto "l l" auto/1fr 1fr;padding:14px 16px;max-width:720px;margin:auto}
+.team{background:var(--deep);border-radius:14px;padding:8px 14px;text-align:center;border:3px solid transparent}
+.team.on{border-color:var(--gold)}
+.team b{display:block;font:400 34px/1 "Lilita One",sans-serif}.team span{font-size:14px;overflow-wrap:anywhere}
+.ask{grid-area:q;text-align:center;font-size:clamp(20px,5.6vw,30px);min-height:1.1em}.ask h2{font-size:inherit}
+.tally{display:flex;justify-content:center;gap:10px}.ask .tally{margin-top:10px}
+.tally span{display:flex;align-items:center;gap:8px;background:var(--deep);border-radius:99px;padding:5px 16px 5px 6px;font:400 20px/1 "Lilita One",sans-serif}
+.tally svg,.tv .low .tally svg{width:30px;height:30px}
+.tree{grid-area:t;display:grid;justify-items:center}
+.star{width:44px;height:44px;margin-bottom:-6px;z-index:1}
+.tier{width:var(--w);min-height:46px;margin-top:-3px;background:var(--fir);clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 100%,0 100%);display:flex;align-items:center;justify-content:center;gap:10px;padding:5px 26px;font:400 18px/1.05 "Lilita One",sans-serif}
+.tier:nth-child(odd){background:var(--fir2)}
+.tier.lit{background:var(--snow);color:var(--ink);justify-content:space-between}
+.tier.new{animation:pop .5s}
+.tier i{font-style:normal;flex:none;min-width:34px;height:34px;padding:0 6px;border-radius:17px;display:grid;place-items:center;background:var(--red);color:#fff}
+.trunk{width:54px;height:20px;background:#5b2d17}
+.low{grid-area:l;display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap}
+.low svg{width:40px;height:46px}
+.pot{font:400 24px/1 "Lilita One",sans-serif;background:var(--gold);color:var(--ink);border-radius:99px;padding:10px 20px}
+.say{width:100%;text-align:center;font-weight:800;font-size:18px}
+@keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.06)}}
+@keyframes bam{0%{transform:scale(.2);opacity:0}15%,75%{transform:none;opacity:1}100%{opacity:0}}
+#bam{position:fixed;inset:0;display:none;place-items:center;pointer-events:none;z-index:8}#bam.go{display:grid;animation:bam 1.3s forwards}#bam svg{width:min(64vw,64vh);filter:none}
+#snd{position:fixed;right:16px;bottom:calc(var(--foot) + 16px);z-index:7}
+.tv .board{max-width:none}
+@media(min-width:900px){
+ .tv .board{min-height:100%;grid-template:"q q q" auto "a t b" 1fr "l l l" auto/minmax(150px,1fr) minmax(0,3.2fr) minmax(150px,1fr);gap:calc(1.6*var(--u)) 2vw;padding:calc(3*var(--u)) 3vw;align-items:center}
+ .tv .team{padding:calc(3*var(--u)) 1vw}.tv .team b{font-size:calc(11*var(--u))}.tv .team span{font-size:calc(3*var(--u))}
+ .tv .ask{font-size:min(calc(6*var(--u)),4vw)}
+ .tv .tier{min-height:calc(7.6*var(--u));font-size:calc(4.2*var(--u));padding-inline:44px}.tv .tier i{height:calc(5.6*var(--u));min-width:calc(6.4*var(--u));border-radius:calc(3*var(--u))}
+ .tv .star{width:calc(8*var(--u));height:calc(8*var(--u))}.tv .low svg{width:calc(7*var(--u));height:calc(8*var(--u))}.tv .pot,.tv .tally span{font-size:calc(4.4*var(--u))}.tv .low .tally svg{width:calc(5.6*var(--u));height:calc(5.6*var(--u))}.tv .say{font-size:calc(3.2*var(--u))}
+}
+.fin{grid-area:t;width:100%;display:grid;gap:6px}
+.fr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.fr>div{background:var(--fir2);border-radius:10px;min-height:46px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;font:400 17px/1.05 "Lilita One",sans-serif}
+.fr>div.lit{background:var(--snow);color:var(--ink)}
+.tv .fr>div{font-size:clamp(17px,3.4vh,40px);min-height:8vh}
+.clock{font:400 44px/1 "Lilita One",sans-serif}
+
+/* buzzer */
+.buzz{display:block;width:min(74vw,300px,46vh);aspect-ratio:1;border-radius:50%;margin:6px auto 0;font:400 clamp(24px,7vw,34px)/1.05 "Lilita One",sans-serif;background:var(--deep);color:#f3c9cf;padding:20px;box-shadow:0 12px 0 #45040f;user-select:none;-webkit-user-select:none;overflow-wrap:anywhere}
+.tv .low .qr{width:min(320px,calc(32*var(--u)))}.low .qr svg,.tv .low .qr svg{width:100%;height:auto}
+.buzz{position:sticky;bottom:26px;z-index:2}
+.buzz.idle{position:static;aspect-ratio:auto;width:min(80vw,300px);border-radius:99px;padding:12px;font-size:20px;box-shadow:none}
+.buzz.open{background:var(--gold);color:var(--ink);box-shadow:0 12px 0 #b57d00}
+.buzz.open:active{transform:translateY(9px);box-shadow:0 3px 0 #b57d00}
+.buzz.mine{background:var(--fir);color:#fff;box-shadow:0 12px 0 #063321}
+.duo{height:100%;display:grid;grid-template-columns:1fr 1fr}
+.duo button{border-radius:0;height:100%;font:400 clamp(28px,7vw,72px)/1.05 "Lilita One",sans-serif;background:var(--deep);color:#f3c9cf;overflow-wrap:anywhere;user-select:none;-webkit-user-select:none;outline-offset:-8px}
+.duo button+button{background:var(--fir2);color:#cfe8dc}
+.duo.open button{background:var(--gold);color:var(--ink)}.duo.open button+button{background:var(--snow)}
+.duo button.first{background:var(--fir);color:#fff}
+.duo button{opacity:1!important}
+
+/* player phone: whole board above, buzzer below, nothing covered */
+.pl .board{gap:8px;padding:8px 12px 0}
+.pl .team{padding:5px 10px}.pl .team b{font-size:26px}.pl .team span{font-size:13px;display:block;line-height:1.2}
+.pl .ask{font-size:clamp(18px,5vw,26px)}.pl .ask .tally{margin-top:6px}.pl .tally span{font-size:17px;padding:3px 14px 3px 4px}.pl .tally svg{width:26px;height:26px}
+.pl .star{width:32px;height:32px;margin-bottom:-5px}.pl .trunk{height:8px}
+.pl .tier{--h:clamp(27px,calc((100vh - 392px)/8),46px);min-height:var(--h);padding:2px 20px;font-size:clamp(14px,4.2vw,18px);line-height:1;gap:6px}
+.pl .tier i{height:calc(var(--h) - 7px);min-width:30px;font-size:16px}
+.pl .low{gap:4px 10px}.pl .low svg{width:28px;height:32px}.pl .pot{font-size:19px;padding:7px 16px}.pl .say{font-size:15px}
+.pl #app{padding-bottom:104px}
+.pl .buzz,.pl .buzz.idle{position:fixed;left:12px;right:12px;bottom:14px;width:auto;max-width:696px;height:78px;min-height:0;aspect-ratio:auto;margin:auto;border-radius:22px;padding:8px 16px;font-size:clamp(22px,7vw,32px);box-shadow:0 7px 0 #45040f;opacity:1}
+.pl .buzz.idle{font-size:20px}
+.pl .buzz.open{box-shadow:0 7px 0 #b57d00}.pl .buzz.open:active{transform:translateY(5px);box-shadow:0 2px 0 #b57d00}.pl .buzz.mine{box-shadow:0 7px 0 #063321}
+/* buzzer states: idle strip, live, sent, first, beaten */
+.pl{--b:64px}.pl.big{--b:128px}
+.pl .tier{--h:clamp(23px,calc((100vh - 316px - var(--b))/8),46px)}.pl.big .tier{--h:clamp(23px,calc((100vh - 246px - var(--b))/8),46px)}
+.pl.big .low{display:none}
+.pl #app{padding-bottom:calc(var(--b) + 30px)}
+.pl .buzz,.pl .buzz.idle{height:var(--b);display:grid;place-content:center;gap:4px}
+.pl .buzz small{font:800 15px/1.2 Nunito,system-ui,sans-serif}
+.pl .buzz.open{font-size:clamp(50px,17vw,76px);border:5px solid #fff;animation:beat .7s infinite alternate}
+.pl .buzz.sent{background:#fff8ea;color:var(--ink);box-shadow:0 7px 0 #c9b795}
+.pl .buzz.mine{font-size:clamp(34px,10vw,48px);border:5px solid var(--gold)}
+.pl .buzz.lost{background:#45040f;color:#fff;box-shadow:none;font-size:24px}
+.pl.live::after,.pl.first::after{content:"";position:fixed;inset:0;border:9px solid var(--gold);pointer-events:none;z-index:3;animation:edge .7s infinite alternate}
+
+.pl.steal{--b:92px}.pl .buzz.idle.steal{background:var(--gold);color:var(--ink);font-size:38px;border:5px solid #fff;box-shadow:none}
+.pl.steal::after{content:"";position:fixed;inset:0;border:9px solid var(--gold);pointer-events:none;z-index:3}
+.pl.first::after{border-color:#2fbf83;animation:none}
+@keyframes beat{to{transform:scale(1.035)}}@keyframes edge{to{opacity:.35}}
+.duo.open button{animation:edge2 .7s infinite alternate}.duo small{display:block;font:800 clamp(18px,3vw,30px)/1.3 Nunito,sans-serif}@keyframes edge2{to{filter:none;opacity:.86!important;box-shadow:inset 0 0 0 14px #fff}}
+.pl #net:not(:empty){bottom:auto;top:0}
+
+/* fit the visible screen, clear of browser bars and any host banner (--foot is measured) */
+:root{--foot:0px;--u:calc((100vh - var(--foot))/100);--u:calc((100dvh - var(--foot))/100)}
+.tv #app,.tab #app{height:calc(100*var(--u))!important}
+.pl{overflow-x:hidden}
+.pl #app{height:calc(100*var(--u) - var(--b) - 26px)!important;min-height:330px;padding:0;display:flex;flex-direction:column}
+.pl .board{flex:1;width:100%;min-height:0;grid-template-rows:auto auto minmax(0,1fr) auto}
+.pl .tree{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;height:100%}
+.pl .star,.pl .trunk{flex:none}
+.pl .tier,.pl.big .tier{flex:1 1 0;min-height:20px;max-height:62px}
+.pl .tier i{height:auto;max-height:28px;align-self:center;padding:3px 8px;border-radius:14px}
+.pl .you{padding:4px 12px 0;display:flex;justify-content:center;align-items:center;gap:10px;font-size:14px;flex:none}
+.pl .you button{min-height:32px;padding:4px 12px;font-size:13px;margin:0!important}
+.pl.big .you button{display:none}
+.pl .buzz,.pl .buzz.idle{bottom:calc(var(--foot) + 14px)}
+
+/* host */
+.host{background:var(--snow);color:var(--ink);min-height:100%}
+.host nav{background:var(--red);color:#fff;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:8px 16px}
+.host nav h1{font-size:24px;flex:1 1 180px}
+.host nav a{color:#fff;font-size:14px;padding:12px 0}
+.host .wrap{display:grid;gap:18px;padding-bottom:90px}
+.tip{background:var(--gold);border-radius:12px;padding:12px 16px;font-weight:800}
+.host .q{font-size:clamp(24px,6vw,36px)}
+.host button{background:#f0e0c8}.host button.gold{background:var(--gold)}.host button.green{background:var(--fir)}.host button.red{background:var(--red);color:#fff}
+.host button.lit:disabled{opacity:.75}.host button.lit{background:var(--fir);color:#fff}
+.ans{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.ans button{justify-content:flex-start;gap:14px;text-align:left;min-height:52px;padding-block:6px;font-size:19px;line-height:1.15;background:#fff;border:2px solid #d9c9b4}
+.ans b{flex:none;width:30px;text-align:center;opacity:.65}.ans span{flex:1}.ans i{font:400 26px/1 "Lilita One",sans-serif;flex:none}
+.bar{position:sticky;top:0;z-index:5;display:flex;gap:8px;padding:10px 12px;margin:-20px -16px 0;background:var(--deep)}
+.bar button{min-height:64px;flex:1 1 0;padding:6px 10px;font-size:16px;line-height:1.15}.bar button:last-child{flex:0 0 72px}
+.bar .red{gap:8px;font-size:18px}.bar svg{width:38px;height:38px;flex:none}
+.sc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sc>div{border:2px solid #d9c9b4;border-radius:14px;padding:12px;text-align:center}.sc>div.on{border-color:var(--fir);background:#e6f1ea}
+.sc b{display:block;font:400 40px/1 "Lilita One",sans-serif}.sc .row{margin-top:8px}.sc .row>*{flex:1 1 44px;padding:6px}
+.host h3{font-size:20px;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{font-size:15px;padding:8px 12px}
+.add{display:flex;flex-wrap:wrap;gap:16px;align-items:center}.add>.stack{flex:1 1 200px}
+.qr{background:#fff;border-radius:14px;padding:4px;width:min(230px,64vw);flex:none}.qr svg{display:block;width:100%;height:auto}
+.sc2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}.chips button{overflow-wrap:anywhere}
+details{border-top:2px solid #e8d8c0;padding:6px 0}summary{cursor:pointer;padding:10px 0;font-weight:800}
+label{display:grid;gap:4px;font-size:14px}
+</style>
+<div id="app" style="height:100%"><div class="wrap mid"><h1>Top of the Tree</h1><p>Hanging the baubles…</p></div></div>
+<div id="bam" aria-hidden="true"></div><div id="net" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>window.TOTT_PACK={"main": [{"id": "r0", "q": "Name something people have with their Christmas dinner", "a": [["Roast potatoes", 14], ["Gravy", 14], ["Carrots", 13], ["Stuffing", 12], ["Pigs in blankets", 12], ["Brussels sprouts", 12], ["Parsnips", 11], ["Yorkshire pudding", 8]], "s": "Christmas", "src": "YouGov, 2025"}, {"id": "r1", "q": "Name something people have for pudding on Christmas Day", "a": [["Christmas pudding", 27], ["Mince pies", 20], ["Cheeseboard", 16], ["Yule log", 12], ["Trifle", 12], ["Christmas cake", 12]], "s": "Christmas", "src": "YouGov, 2025"}, {"id": "r2", "q": "Name something people do every year at Christmas", "a": [["Watch Christmas films", 14], ["Play Christmas music", 14], ["Pull crackers", 14], ["Eat mince pies", 13], ["Send cards", 13], ["Wear a Christmas jumper", 10], ["Open an advent calendar", 10], ["Go to a Christmas market", 10]], "s": "Christmas", "src": "YouGov, 2025"}, {"id": "r3", "q": "Name something families argue about at Christmas", "a": [["Seeing the in-laws", 21], ["What to watch on TV", 21], ["Board games", 18], ["Christmas dinner", 18], ["Someone being drunk", 18]], "s": "Christmas", "src": "Thortful survey"}, {"id": "r4", "q": "Name something in the ideal full English breakfast", "a": [["Bacon", 16], ["Sausage", 15], ["Toast", 13], ["Beans", 13], ["Fried egg", 12], ["Hash brown", 11], ["Mushrooms", 8], ["Fried bread", 8]], "s": "Food", "src": "YouGov, 2017"}, {"id": "r5", "q": "Name something people like on a pizza, apart from cheese", "a": [["Mushrooms", 15], ["Onions", 15], ["Ham", 14], ["Peppers", 14], ["Chicken", 13], ["Pepperoni", 13], ["Tomato", 12]], "s": "Food", "src": "YouGov, 2017"}, {"id": "r6", "q": "Name a biscuit people love to dunk", "a": [["Custard cream", 18], ["Chocolate digestive", 17], ["Rich tea", 17], ["Bourbon", 16], ["Malted milk", 15], ["Hobnob", 14]], "s": "Food", "src": "Aldi survey"}, {"id": "r7", "q": "Name something people have a phobia of", "a": [["Heights", 26], ["Spiders", 24], ["Public speaking", 17], ["Snakes", 16], ["Small spaces", 15]], "s": "Family and people", "src": "YouGov, 2023"}, {"id": "r8", "q": "Name a New Year's resolution for 2027", "a": [["Get fit", 29], ["Lose weight", 20], ["Be healthier", 16], ["Eat better", 8], ["Save money", 6], ["See friends and family more", 6], ["Learn a new skill", 6], ["Get a new job", 6]], "s": "Family and people", "src": "YouGov, 2026"}, {"id": "r9", "q": "Name the creepy crawly people dislike the most", "a": [["Spider", 27], ["Wasp", 23], ["Cockroach", 22], ["Mosquito", 13], ["Fly", 4], ["Earwig", 4], ["Moth", 3]], "s": "Animals", "src": "YouGov, 2021"}, {"id": "r10", "q": "Name a pet people keep at home, apart from fish", "a": [["Dog", 52], ["Cat", 39], ["Bird", 3], ["Tortoise or turtle", 2], ["Rabbit", 1], ["Chickens", 1]], "s": "Animals", "src": "UK Pet Food, 2026"}, {"id": "r11", "q": "Name something that annoys people on a plane", "a": [["Videos without headphones", 16], ["Smelly food", 16], ["Leaning over you", 16], ["Filming for social media", 12], ["Bare feet", 9], ["Walking up and down the aisle", 9], ["Yoga in the aisle", 8], ["Doing their nails", 8]], "s": "Holidays", "src": "Booking.com, 2026"}, {"id": "r12", "q": "Name the household chore people like least", "a": [["Cleaning the oven", 24], ["Cleaning the toilet", 16], ["Changing the bedding", 11], ["Scrubbing the bath or shower", 9], ["Cleaning windows", 9], ["Putting laundry away", 9], ["Cleaning grout", 9], ["Washing up", 8]], "s": "Home", "src": "Currys survey"}, {"id": "r13", "q": "Name a chore people find satisfying", "a": [["Hoovering or sweeping", 23], ["Changing the bedding", 17], ["Washing clothes", 12], ["Decluttering", 11], ["Washing up", 9], ["Cooking dinner", 9], ["Putting laundry away", 9], ["Tidying the bedroom", 7]], "s": "Home", "src": "Currys survey"}, {"id": "r14", "q": "Name something people are always losing at home", "a": [["Phone", 20], ["TV remote", 15], ["Car keys", 15], ["Glasses", 15], ["Pens", 12], ["Headphones", 7], ["Wallet", 6], ["Phone charger", 6]], "s": "Home", "src": "Samsung, 2020"}, {"id": "r15", "q": "Name something couples bicker about around the house", "a": [["Lights left on", 16], ["The heating", 13], ["Who does the chores", 12], ["Shoes left on the floor", 12], ["TV volume", 11], ["Overfilling the bin", 11], ["Things left on the stairs", 11], ["Finishing something and not saying", 10]], "s": "Home", "src": "Utilita survey"}, {"id": "r16", "q": "Name an annoying habit in the office", "a": [["Noisy chewing", 19], ["Strong smells", 18], ["Coughing or sniffing", 13], ["Tapping", 11], ["Loud music", 11], ["Messy desk", 9], ["Loud breathing", 8], ["Clinking cutlery", 7]], "s": "Work and school", "src": "Chewsy, 2019"}, {"id": "r17", "q": "Name a favourite school subject", "a": [["English", 20], ["History", 18], ["Science", 16], ["Maths", 13], ["Art and drama", 9], ["Geography", 8], ["Design and technology", 6], ["PE", 6]], "s": "Work and school", "src": "British Academy, 2019"}, {"id": "r18", "q": "Name a job children want when they grow up", "a": [["Footballer", 30], ["Gamer or streamer", 30], ["Lawyer", 12], ["Vet", 12], ["Prime minister", 7], ["Activist", 7]], "s": "Work and school", "src": "YouGov, 2024"}, {"id": "r19", "q": "Name something that goes with a Sunday roast", "a": [["Roast potatoes", 19], ["Gravy", 16], ["Yorkshire pudding", 15], ["Parsnips", 10], ["Broccoli", 9], ["Peas", 9], ["Carrots", 9], ["Stuffing", 9]], "s": "Food", "src": "YouGov, 2018"}, {"id": "r20", "q": "Name a favourite takeaway", "a": [["Chinese", 22], ["Pizza", 19], ["Fish and chips", 16], ["Indian", 15], ["Burgers", 13], ["Fried chicken", 6], ["Kebab", 3], ["Italian", 2]], "s": "Food", "src": "Currys survey"}, {"id": "r21", "q": "Name a favourite junk food", "a": [["Chocolate", 27], ["Crisps", 23], ["Takeaway pizza", 23], ["Burgers", 13], ["Chips", 11]], "s": "Food", "src": "YouGov"}, {"id": "r22", "q": "Name something from home people take on holiday", "a": [["Teabags", 16], ["Crisps", 14], ["Biscuits", 13], ["Slippers", 13], ["Coffee", 13], ["Cleaning spray", 11], ["Their own pillow", 9], ["Travel kettle", 7]], "s": "Holidays", "src": "M and S Bank, 2023"}, {"id": "r23", "q": "Name something people forget to pack", "a": [["Sun cream", 15], ["Phone charger", 14], ["Sunglasses", 14], ["Travel adaptor", 12], ["Toiletries", 12], ["Foreign money", 11], ["Travel insurance", 11], ["Swimwear", 7]], "s": "Holidays", "src": "M and S Bank, 2023"}, {"id": "m1", "q": "Name something you always find in a kitchen drawer nobody can close", "a": [["Old batteries", 27], ["Takeaway menus", 22], ["Sellotape", 16], ["Candles", 12], ["Scissors", 9], ["Random keys", 8], ["Elastic bands", 5]], "s": "Home"}, {"id": "m2", "q": "Name something people say when they open a present they don't like", "a": [["It's lovely", 34], ["You shouldn't have", 26], ["Did you keep the receipt", 14], ["I've always wanted one", 11], ["That's interesting", 8], ["I'll put it somewhere safe", 5]], "s": "Christmas"}, {"id": "m3", "q": "Name a reason you'd pretend not to be home", "a": [["Someone selling something", 33], ["Unexpected relatives", 25], ["Still in pyjamas", 15], ["The house is a mess", 13], ["Carol singers", 7], ["Hiding from a neighbour", 5]], "s": "Home"}, {"id": "m6", "q": "Name something people do when they think nobody is watching", "a": [["Sing", 28], ["Dance", 23], ["Pick their nose", 19], ["Eat from the fridge", 12], ["Talk to themselves", 9], ["Pull faces in the mirror", 6]], "s": "Family and people"}, {"id": "m7", "q": "Name something you'd hate to run out of on a camping trip", "a": [["Toilet roll", 35], ["Water", 21], ["Food", 16], ["Phone battery", 12], ["Dry socks", 8], ["Matches", 5]], "s": "Holidays"}, {"id": "m8", "q": "Name an excuse for being late", "a": [["Traffic", 34], ["Overslept", 23], ["Train was delayed", 19], ["Couldn't find my keys", 11], ["Kids wouldn't get ready", 7], ["Forgot the time", 4]], "s": "Family and people"}, {"id": "m9", "q": "Name something a dog does that would be odd if a person did it", "a": [["Sniff bottoms", 36], ["Chase its own tail", 20], ["Wee on a lamppost", 17], ["Bury food", 10], ["Bark at the post", 8], ["Sleep on your feet", 6]], "s": "Animals"}, {"id": "m10", "q": "Name something people bring back from holiday", "a": [["Fridge magnet", 29], ["Sunburn", 22], ["Duty free", 16], ["Sand in everything", 13], ["Too many photos", 10], ["A straw hat", 5]], "s": "Holidays"}, {"id": "m11", "q": "Name something Santa might complain about", "a": [["Sore back", 26], ["Tight chimneys", 24], ["Too many mince pies", 18], ["The cold", 12], ["Reindeer mess", 10], ["Working nights", 6]], "s": "Christmas"}, {"id": "m12", "q": "Name something you do when the wifi goes down", "a": [["Turn it off and on", 38], ["Panic", 19], ["Use phone data", 15], ["Blame someone", 11], ["Read a book", 8], ["Go outside", 5]], "s": "Home"}, {"id": "m13", "q": "Name something grandparents always have in the house", "a": [["Biscuits", 31], ["Family photos", 23], ["Boiled sweets", 17], ["A good armchair", 11], ["Tissues", 9], ["Too many cushions", 5]], "s": "Family and people"}, {"id": "m15", "q": "Name something you'd find under a sofa cushion", "a": [["Coins", 33], ["Crumbs", 25], ["TV remote", 17], ["Pens", 9], ["Hair clips", 8], ["Lego", 5]], "s": "Home"}, {"id": "n0", "q": "Name something you hang on a Christmas tree", "a": [["Baubles", 38], ["Lights", 22], ["Tinsel", 17], ["Star", 11], ["Candy canes", 8], ["Chocolates", 4]], "s": "Christmas"}, {"id": "n1", "q": "Name a present lots of dads get", "a": [["Socks", 36], ["Aftershave", 20], ["Whisky", 15], ["A book", 12], ["Chocolates", 10], ["A jumper", 7]], "s": "Christmas"}, {"id": "n2", "q": "Name something people eat with their fingers", "a": [["Chips", 30], ["Pizza", 25], ["Crisps", 16], ["Chicken wings", 13], ["Sandwich", 11], ["Popcorn", 5]], "s": "Food"}, {"id": "n4", "q": "Name a food that's hard to eat politely", "a": [["Spaghetti", 35], ["Burger", 21], ["Ribs", 18], ["Corn on the cob", 12], ["Tacos", 9], ["Mango", 5]], "s": "Food"}, {"id": "n6", "q": "Name a vegetable children refuse to eat", "a": [["Sprouts", 34], ["Broccoli", 27], ["Cabbage", 15], ["Spinach", 11], ["Peas", 8], ["Mushrooms", 5]], "s": "Food"}, {"id": "n7", "q": "Name something people always overpack", "a": [["Clothes", 35], ["Shoes", 26], ["Toiletries", 15], ["Books", 11], ["Underwear", 8], ["Snacks", 5]], "s": "Holidays"}, {"id": "n9", "q": "Name something people do on a long car journey", "a": [["Sleep", 29], ["Sing", 23], ["Play I spy", 20], ["Eat snacks", 14], ["Argue", 9], ["Look at a phone", 5]], "s": "Holidays"}, {"id": "n10", "q": "Name an animal children love at the zoo", "a": [["Monkey", 27], ["Lion", 24], ["Elephant", 18], ["Giraffe", 14], ["Penguin", 12], ["Tiger", 5]], "s": "Animals"}, {"id": "n11", "q": "Name something a cat does to annoy its owner", "a": [["Scratches the sofa", 32], ["Wakes them early", 25], ["Knocks things over", 18], ["Brings in mice", 14], ["Ignores them", 8], ["Sits on the laptop", 3]], "s": "Animals"}, {"id": "n14", "q": "Name something that has stripes and is an animal", "a": [["Zebra", 45], ["Tiger", 30], ["Bee", 12], ["Badger", 6], ["Wasp", 4], ["Skunk", 3]], "s": "Animals"}, {"id": "n15", "q": "Name something children say they lost at school", "a": [["Jumper", 33], ["Water bottle", 24], ["Homework", 17], ["Pencil case", 13], ["PE kit", 9], ["Coat", 4]], "s": "Work and school"}, {"id": "n16", "q": "Name something people do in a boring meeting", "a": [["Doodle", 28], ["Check their phone", 26], ["Daydream", 20], ["Yawn", 13], ["Watch the clock", 9], ["Make a shopping list", 4]], "s": "Work and school"}, {"id": "n17", "q": "Name something people take home from the office", "a": [["Pens", 41], ["Paper", 19], ["Sticky notes", 15], ["Milk", 10], ["Stapler", 9], ["Mugs", 6]], "s": "Work and school"}, {"id": "n18", "q": "Name a school subject people dreaded", "a": [["Maths", 38], ["PE", 23], ["Science", 13], ["French", 12], ["History", 8], ["Music", 6]], "s": "Work and school"}, {"id": "n19", "q": "Name something you'd hear on a video call", "a": [["You're on mute", 40], ["Can you hear me", 25], ["Sorry you go", 13], ["Next slide please", 11], ["A barking dog", 7], ["You've frozen", 4]], "s": "Work and school"}, {"id": "n20", "q": "Name something found in a school lunchbox", "a": [["Sandwich", 34], ["Crisps", 23], ["Apple", 17], ["Yoghurt", 12], ["Juice carton", 9], ["Biscuit", 5]], "s": "Work and school"}], "dash": [{"id": "d0", "q": "Name a flavour of crisps", "a": [["Cheese and onion", 38], ["Salt and vinegar", 29], ["Ready salted", 16], ["Prawn cocktail", 11], ["Roast chicken", 4]]}, {"id": "d1", "q": "Name an animal you'd see on a farm", "a": [["Cow", 36], ["Sheep", 25], ["Pig", 20], ["Chicken", 12], ["Horse", 5]]}, {"id": "d2", "q": "Name something you put on toast", "a": [["Butter", 34], ["Jam", 26], ["Beans", 18], ["Marmite", 12], ["Peanut butter", 7]]}, {"id": "d3", "q": "Name something you take to the beach", "a": [["Towel", 39], ["Sun cream", 24], ["Bucket and spade", 17], ["Swimwear", 11], ["A good book", 6]]}, {"id": "d4", "q": "Name something that's always cold", "a": [["Ice", 37], ["Snow", 24], ["Ice cream", 18], ["The fridge", 12], ["My feet", 7]]}, {"id": "d5", "q": "Name something you do before bed", "a": [["Brush your teeth", 44], ["Put pyjamas on", 19], ["Read", 15], ["Lock the door", 12], ["Check your phone", 8]]}, {"id": "d6", "q": "Name a pizza topping", "a": [["Pepperoni", 35], ["Cheese", 24], ["Mushroom", 18], ["Ham", 12], ["Pineapple", 9]]}, {"id": "d7", "q": "Name something you'd find in a party bag", "a": [["Cake", 37], ["Sweets", 27], ["Balloon", 16], ["Bouncy ball", 10], ["Bubbles", 8]]}, {"id": "d8", "q": "Name something with wheels", "a": [["Car", 41], ["Bike", 25], ["Bus", 14], ["Skateboard", 11], ["Suitcase", 6]]}, {"id": "d9", "q": "Name a job where you wear a uniform", "a": [["Police officer", 33], ["Nurse", 28], ["Firefighter", 19], ["Soldier", 10], ["Pilot", 8]]}]};
+/* Scan-and-play connection: phones talk straight to the quizmaster's page (PeerJS). No accounts. */
+if(!window.claude){
+  const [v,given]=location.hash.slice(1).split('-'),host=!given;
+  const mem={},get=k=>{try{return localStorage.getItem(k)}catch{return mem[k]}},put=(k,x)=>{mem[k]=x;try{localStorage.setItem(k,x)}catch{}};
+  let code=given||get('tott-code');if(!code){code=Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');put('tott-code',code)}
+  if(host)window.TOTT_LINK=location.href.split('#')[0]+'#play-'+code;else window.TOTT_LINK=location.href.split('#')[0]+'#play-'+given;
+  const HID='top-of-the-tree-'+code,docs={},subs={},on=[],pp=[],conns=new Map,pres={};let mine={},peer,link,last=null;
+  if(host)for(const k of['live/state','host/live','host/pack']){const t=get('tott:'+k);if(t)docs[k]=JSON.parse(t)}
+  if(host&&!docs['host/pack'])docs['host/pack']=window.TOTT_PACK;
+  const snap=k=>({exists:!!docs[k],data:()=>docs[k],metadata:{fromCache:!host&&!last}});
+  const fire=k=>(subs[k]||[]).forEach(f=>f(snap(k)));
+  const list=()=>[{peer:peer?.id||'me',presence:mine,sameTab:true,isMe:true},...Object.entries(pres).map(([k,p])=>({peer:k,presence:p}))];
+  const ring=()=>pp.forEach(f=>f({peers:list()}));
+  const opts=window.TOTT_PEER||{};
+  function up(){
+    peer=host?new Peer(HID,opts):new Peer(opts);
+    peer.on('open',()=>{if(!host)dial();ring()});
+    peer.on('error',x=>{if(x.type==='unavailable-id'||x.type==='network'||x.type==='server-error'){peer.destroy();setTimeout(up,2500)}else if(x.type==='peer-unavailable')setTimeout(dial,2500)});
+    peer.on('disconnected',()=>{if(!peer.destroyed)setTimeout(()=>{try{peer.reconnect()}catch{}},1500)});
+    if(host)peer.on('connection',c=>{
+      let seen=Date.now();const bye=()=>{clearInterval(t);if(conns.get(c.peer)===c){conns.delete(c.peer);delete pres[c.peer];ring()}};
+      const t=setInterval(()=>{if(Date.now()-seen>15000){c.close();bye()}},3000);
+      c.on('open',()=>{conns.set(c.peer,c);c.send({s:docs['live/state']||{seq:0}})});
+      c.on('data',d=>{seen=Date.now();if(d?.v&&typeof d.v==='object'){pres[c.peer]=d.v;ring()}});
+      c.on('close',bye);c.on('error',bye);
+    });
+  }
+  let again;
+  function dial(){
+    clearTimeout(again);if(host||peer.destroyed)return;if(peer.disconnected){try{peer.reconnect()}catch{}}
+    link?.close();const c=link=peer.connect(HID,{reliable:true});if(!c){again=setTimeout(dial,2500);return}
+    again=setTimeout(()=>{if(link===c&&!c.open)dial()},8000);
+    c.on('open',()=>c.send({v:mine}));
+    c.on('data',d=>{if(d?.s){last=d.s;docs['live/state']=d.s;fire('live/state')}});
+    c.on('close',()=>{if(link===c)again=setTimeout(dial,1200)});
+  }
+  if(!host)setInterval(()=>{if(link?.open)link.send({v:mine})},4000);
+  const N={
+    user:{canEdit:async()=>host},
+    db:{doc:k=>({get:async()=>snap(k),set:async d=>{docs[k]=d;put('tott:'+k,JSON.stringify(d))},onSnapshot(f){(subs[k]=subs[k]||[]).push(f);if(host||last)setTimeout(()=>f(snap(k)))}})},
+    room:{on(){},emit:async(t,d)=>{const s=JSON.parse(JSON.stringify(d));docs['live/state']=s;conns.forEach(c=>c.open&&c.send({s}))},peers:list,onPeers(f){pp.push(f);setTimeout(ring)},
+      presence:async p=>{mine={...mine,...p};for(const k in mine)if(mine[k]===null)delete mine[k];if(host)ring();else if(link?.open)link.send({v:mine})}}
+  };
+  addEventListener('hashchange',()=>{const g=location.hash.split('-')[1];if(g&&g!==code)location.reload()});
+  window.claude={use:async n=>N[n]||null};up();
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),app=$('#app');
+const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STAR='<svg class="star" viewBox="0 0 40 40" aria-hidden="true"><path fill="#ffc83d" d="M20 1l6 12 13 2-10 9 3 14-12-7-12 7 3-14L1 15l13-2z"/><path fill="#ffe59a" d="M20 1v30L8 38l3-14L1 15l13-2z"/></svg>';
+const BALL='<svg viewBox="0 0 40 46" role="img" aria-label="Bauble intact"><rect x="16" y="2" width="8" height="8" rx="2" fill="#ffc83d"/><circle cx="20" cy="27" r="17" fill="#f04b62"/><ellipse cx="13" cy="20" rx="4" ry="6" fill="#ffb3bd" transform="rotate(30 13 20)"/></svg>';
+const SMASH='<svg viewBox="0 0 40 46" role="img" aria-label="Bauble broken"><rect x="16" y="2" width="8" height="8" rx="2" fill="#ffc83d"/><path fill="#45040f" d="M8 15l7-4 2 9 5-10 8 4-4 9 11 3-9 6 5 9-11-3-3 7-5-8-10 3 4-10-6-6 9-1z"/><path fill="#f04b62" d="M2 38l8-3 1 7zM30 36l8 1-6 6zM2 16l5-4 1 6z"/></svg>';
+const CROSS='<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#fff8ea"/><path d="M31 31l38 38M69 31L31 69" stroke="#d3122f" stroke-width="15" stroke-linecap="round"/></svg>';
+const blank=()=>({seq:0,phase:'lobby',teams:[{n:'Team Holly',s:0},{n:'Team Ivy',s:0}],rounds:5,round:0,mult:1,q:'',slots:[],pot:0,lost:0,ctl:null,steal:false,sug:null,arm:0,open:false,buzz:null,won:null,fx:null,final:null,mem:{}});
+let S=blank(),L={qid:null,used:[],dash:[],picks:[[],[]],shown:[[],[]],cover:false,who:0,subs:[],real:false},P=null;
+let db,room,user,isHost=false,view='',sub='',ready=false,undo=[],shake=0,peers=[];
+let me={n:'',id:'',j:false};try{me=Object.assign(me,JSON.parse(localStorage.getItem('tott')||'{}'))}catch{}
+let sent=0,seenOpen=0,lastFx=null,oldSlots=[],timer=null;
+if(!me.id)me.id=Math.random().toString(36).slice(2,9)+'0';
+const keep=()=>{try{localStorage.setItem('tott',JSON.stringify(me))}catch{}};
+const T=i=>S.teams[i].n,mt=()=>S.mem?.[me.id];
+let LINK=window.TOTT_LINK||'';const opened={};
+const qr=()=>{if(!LINK||typeof qrcode==='undefined')return'';const q=qrcode(0,'M');q.addData(LINK);q.make();return`<div class="qr" role="img" aria-label="QR code to join the game">${q.createSvgTag({scalable:true,margin:2})}</div>`};
+/* people in the game, and the next person goes to the smaller team */
+const here=()=>{const m=new Map;peers.forEach(p=>{const v=p.presence;if(v.r==='p'&&/^[a-z0-9]{4,12}$/.test(v.id))m.set(v.id,String(v.n||'Someone').slice(0,18))});return m};
+function assign(){
+  if(!isHost||(view!=='host'&&!window.TOTT_LINK)||!ready)return;const h=here(),size=[0,0];let ch=false;
+  for(const id of h.keys())if(id in S.mem)size[S.mem[id]]++;
+  for(const id of h.keys())if(!(id in S.mem)){const t=size[1]<size[0]?1:0;S.mem[id]=t;size[t]++;ch=true}
+  if(ch){for(const id of Object.keys(S.mem))if(Object.keys(S.mem).length>60&&!h.has(id))delete S.mem[id];S.seq=Math.max(Date.now(),S.seq+1);push()}
+}
+
+/* sound */
+let ac;const wake=()=>{try{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume()}catch{}};
+addEventListener('pointerdown',wake,true);addEventListener('keydown',wake,true);
+const tone=(f,t,d,type='triangle',to)=>{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,n);if(to)o.frequency.exponentialRampToValueAtTime(to,n+d);g.gain.setValueAtTime(.22,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const SND={go(){tone(660,0,.12,'square');tone(990,.12,.22,'square')},hit(){tone(880,0,.25);tone(1320,.1,.5)},miss(){tone(1800,0,.08,'square',300);tone(118,.05,.85,'sawtooth',92);tone(125,.05,.85,'square',97)},buzz(){tone(330,0,.18,'square');tone(495,.14,.35,'square')},win(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.12,.5))},time(){tone(420,0,.8,'sawtooth',210)}};
+function fx(){
+  const f=S.fx;if(!f||f.id===lastFx)return;const first=lastFx===null;lastFx=f.id;if(first&&!isHost)return;
+  SND[f.k]?.();if(f.k==='miss'&&view!=='host'){const b=$('#bam');b.innerHTML=CROSS;b.classList.remove('go');void b.offsetWidth;b.classList.add('go')}
+}
+
+/* storage: one write at a time per document, always the newest */
+const Q={};
+async function save(path,data){
+  if(!db)return;const q=Q[path]=Q[path]||{};q.next=JSON.parse(JSON.stringify(data));if(q.busy)return;q.busy=true;
+  while(q.next){const d=q.next;q.next=null;try{await db.doc(path).set(d);net('')}catch(x){net(x.code==='unavailable'?'Connection is patchy. Trying again…':'Could not save that. Reload the page.');if(x.code==='unavailable'){q.next=q.next||d;await new Promise(r=>setTimeout(r,1200))}}}
+  q.busy=false;
+}
+const net=t=>{$('#net').textContent=t};
+function commit(fn,k,quiet){
+  undo.push(JSON.stringify([S,L]));if(undo.length>40)undo.shift();fn();S.seq=Math.max(Date.now(),S.seq+1);if(k)S.fx={k,id:S.seq};push();if(!quiet)render();
+}
+function push(){room?.emit('state',S).catch(()=>{});save('live/state',S);save('host/live',L)}
+function take(d){if(!d||!(d.seq>S.seq))return;S=JSON.parse(JSON.stringify(d));S.mem=S.mem||{};if(S.open&&S.arm!==seenOpen){seenOpen=S.arm;shake=performance.now();if((view==='play'&&me.j)||view==='table'){navigator.vibrate?.([80,50,80]);SND.go()}}render()}
+
+/* timer runs on each device from the moment it hears the start */
+function sync(){const t=S.final?.timer;if(!t)timer=null;else if(timer?.id!==t.id)timer={id:t.id,end:performance.now()+t.secs*1000,rung:false}}
+setInterval(()=>{if(!timer)return;const l=Math.max(0,Math.ceil((timer.end-performance.now())/1000));document.querySelectorAll('.clock').forEach(c=>c.textContent=l);if(!l&&!timer.rung){timer.rung=true;SND.time()}},150);
+
+/* board */
+const TICK='<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#fff8ea"/><path d="M27 52l16 17 31-36" fill="none" stroke="#0d5a3c" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const tally=()=>S.phase!=='round'?'':`<div class="tally"><span aria-label="${S.hit||0} of ${S.slots.length} answers found">${TICK}${S.hit||0} of ${S.slots.length}</span><span aria-label="${S.lost} of 3 wrong">${CROSS}${S.lost} of 3</span></div>`;
+function boardHTML(){
+  const tv=view==='board';
+  const team=(i,a)=>`<div class="team ${S.ctl===i||S.won===i?'on':''}" style="grid-area:${a}"><b>${S.teams[i].s}</b><span>${e(T(i))}</span></div>`;
+  let mid,low='',ask='';
+  if(S.phase==='lobby'){ask=view==='board'&&LINK?'Scan to play':'Grab a buzzer';mid=tree(Array(view==='play'?6:4).fill(null),1);low=(view==='board'?qr():'')+`<p class="say">Find the answers most people gave. The most popular one is top of the tree.</p>`}
+  else if(S.phase==='final'){
+    const f=S.final;ask='The final sprint';
+    mid=`<div class="fin">${f.rows.map(r=>`<div class="fr">${r.map(c=>c?`<div class="lit"><span>${e(c[0])}</span><span>${e(c[1])}</span></div>`:'<div></div>').join('')}</div>`).join('')}</div>`;
+    low=`${f.timer?'<span class="clock" role="timer"></span>':''}<span class="pot">${f.total} of 200</span>${f.total>=200?'<p class="say">They did it! Top of the tree!</p>':f.cover?'<p class="say">First player’s answers are hidden</p>':''}`;
+  }else if(S.phase==='end'){
+    const [a,b]=S.teams.map(t=>t.s);ask=a===b?'It’s a draw!':`${T(a>b?0:1)} win!`;mid=tree(Array(6).fill(null),1);
+  }else{
+    ask=S.q||`Round ${S.round}${S.sub?`: ${S.sub}`:''}`;mid=tree(S.slots);
+    low=[0,1,2].map(i=>i<S.lost?SMASH:BALL).join('')+`<span class="pot">${S.pot}${S.mult>1?` × ${S.mult}`:''}</span>`+`<p class="say">${e(S.won!==null?`${T(S.won)} take the round`:S.steal?`${T(1-S.ctl)} can steal with one guess`:S.ctl!==null?`${T(S.ctl)} are playing`:S.buzz?`${S.buzz.n} buzzed first`:S.open?'Buzzers are open!':'')}</p>`;
+  }
+  return `<div class="board">${team(0,'a')}${team(1,'b')}<div class="ask"><h2>${e(ask)}</h2>${tv?'':tally()}</div>${mid}<div class="low">${tv?tally():''}${low}</div></div>`;
+}
+function tree(sl,plain){
+  const n=sl.length;return `<div class="tree">${STAR}${sl.map((s,i)=>`<div class="tier ${s?'lit':''} ${s&&!oldSlots[i]?'new':''}" style="--w:${Math.round(n>1?(view==='play'?74+26*i/(n-1):58+42*i/(n-1)):100)}%">${s?`<span>${e(s[0])}</span><i>${e(s[1])}</i>`:plain?'':`<i>${i+1}</i>`}</div>`).join('')}<div class="trunk"></div></div>`;
+}
+
+/* player */
+function playHTML(){
+  if(!me.j)return `<form class="wrap mid" id="join">${STAR.replace('class="star"','')}<h1>Top of the Tree</h1><label for="nm">Your name<input id="nm" maxlength="18" autocomplete="off" value="${e(me.n)}"></label><button class="gold">Join the game</button><p class="note" id="why" role="status"></p></form>`;
+  const mine=S.buzz&&S.buzz.p&&S.buzz.p===myPeer(),done=sent===S.arm&&S.open;
+  const live=room&&S.open&&!done&&mt()!==undefined,first=mine&&S.ctl===null,beaten=S.buzz&&!mine&&S.ctl===null,steal=S.steal&&S.sug===null&&S.won===null&&mt()===1-S.ctl;
+  const [txt,subt]=!room?['Watching only','']:mt()===undefined?['Finding you a team…','The quizmaster’s page must be open on screen']:S.phase==='lobby'?['Your buzzer','It lights up gold when it’s live']:live?['BUZZ!','Tap as fast as you can']:done?['Buzzed!','Checking who was first…']:first?['You’re first!','Say your answer out loud']:beaten?[`${S.buzz.n} was first`,`${T(S.buzz.t)} answer`]:steal?['STEAL!',`One guess for ${S.pot*S.mult} points`]:S.ctl!==null?['Buzzer off',S.won!==null?`${T(S.won)} won the round`:S.sug!==null?`${T(S.sug)} win the round`:`${T(S.steal?1-S.ctl:S.ctl)}${S.steal?' can steal':' are playing'}`]:['Get ready…','Wait for it to turn gold'];
+  document.body.classList.toggle('big',!!(live||done||first));document.body.classList.toggle('live',!!live);document.body.classList.toggle('first',!!first);document.body.classList.toggle('steal',!!steal);
+  return boardHTML()+(S.phase==='final'||S.phase==='end'?'':`<button class="buzz ${live?'open':done?'sent':first?'mine':beaten?'lost':steal?'idle steal':'idle'}" data-a="hit" ${live?'':'disabled'}>${e(txt)}${subt?`<small>${e(subt)}</small>`:''}</button>`)+`<div class="you"><p>${room?`${e(me.n)}${mt()===undefined?'':`, you’re on ${e(T(mt()))}`}`:'Your buzzer isn’t connected. On this link it needs a Claude sign-in and an email invite from the quizmaster.'}</p><button class="dark" data-a="leave" style="margin-top:12px">Change name</button></div>`;
+}
+const myPeer=()=>room?.peers().find(p=>p.sameTab)?.peer;
+const tell=()=>{if(!room)return;if(view==='play'&&me.j)room.presence({r:'p',n:me.n,id:me.id}).catch(()=>{});else room.presence({r:null,n:null,t:null,id:null,b:null}).catch(()=>{})};
+function hit(t){if(!room||!S.open||sent===S.arm)return;sent=S.arm;room.presence({r:view==='table'?'t':'p',n:view==='table'?T(t):me.n,t:view==='table'?t:null,id:view==='table'?null:me.id,b:S.arm,ms:Math.round(performance.now()-shake)}).catch(()=>{sent=0;render()});navigator.vibrate?.(60);render()}
+const tableHTML=()=>`<div class="duo ${S.open&&sent!==S.arm?'open':''}">${[0,1].map(i=>`<button data-a="duo" data-i="${i}" class="${S.buzz?.t===i?'first':''}">${e(S.buzz?.t===i?`${T(i)} first!`:T(i))}<small>${S.buzz?'':S.open&&sent!==S.arm?'BUZZ!':'Wait for it'}</small></button>`).join('')}</div>`;
+
+/* host */
+const cur=()=>P?.main.find(q=>q.id===L.qid);
+function judge(){
+  if(!isHost||(view!=='host'&&!window.TOTT_LINK)||!S.open)return;
+  const tm=p=>p.presence.r==='t'?p.presence.t:S.mem[p.presence.id];
+  const c=peers.filter(p=>p.presence.b===S.arm&&(tm(p)===0||tm(p)===1)).sort((a,b)=>(+a.presence.ms||0)-(+b.presence.ms||0))[0];
+  if(c)commit(()=>{S.open=false;S.buzz={n:String(c.presence.n||'Someone').slice(0,18),t:tm(c),p:c.peer}},'buzz');
+}
+function roster(){
+  const h=here(),c=$('#cnt');if(c)c.textContent=h.size===1?'1 player in':`${h.size} players in`;
+  const r=$('#roster');if(!r)return;
+  r.innerHTML=[0,1].map(i=>{const l=[...h].filter(([id])=>S.mem[id]===i);return`<div><h3>${e(T(i))} (${l.length})</h3><div class="chips">${l.map(([id,n])=>`<button data-a="mv" data-i="${id}" aria-label="Move ${e(n)} to ${e(T(1-i))}">${e(n)}</button>`).join('')||'<span class="note">Nobody yet</span>'}</div></div>`}).join('');
+}
+const joinHTML=()=>`<div class="add">${qr()}<div class="stack"><p>${LINK?'Scan to join. Each new person goes to the smaller team, so they alternate.':'The QR code appears once the link is ready.'} Tap a name to swap their team.</p>${window.TOTT_LINK?`<p class="note">Big screen on another device: <b style="overflow-wrap:anywhere">${e(LINK.replace('#play-','#board-'))}</b></p>`:'<p class="note">On this link, each player needs a Claude sign-in and an email invite from Share.</p>'}</div></div><div id="roster" class="sc2"></div>`;
+const btn=(a,t,c='',i='',d=0)=>`<button data-a="${a}" data-i="${i}" class="${c}" ${d?'disabled':''}>${t}</button>`;
+function tipText(){
+  if(S.phase==='final')return'Start the clock, read all five questions fast, and tap what they say. Then show each answer on the board.';
+  if(S.won!==null)return S.round>=S.rounds?'Last round done. Show what’s left, then go to the final sprint or finish.':'Show any answers left, then move on.';
+  if(S.sug!==null)return`${T(S.sug)} win the round. Give them the points.`;
+  if(S.steal)return`${T(1-S.ctl)} get one guess. Tap it if it’s on the board, or press Wrong buzzer.`;
+  if(S.ctl!==null)return`${T(S.ctl)} are playing. Tap each right answer. Three broken baubles and the other team can steal.`;
+  if(S.buzz)return`${S.buzz.n} (${T(S.buzz.t)}) buzzed first. Tap their answer, then choose who plays.`;
+  if(S.open)return'Buzzers are live. Waiting for the first press.';
+  return S.q?'Open the buzzers.':'One player from each team steps up. Read the question, then open the buzzers.';
+}
+function hostHTML(){
+  const nav=`<nav><h1>Quizmaster</h1><b id="cnt" role="status"></b><a href="#board">Big screen</a><a href="#table">Shared buzzer</a><a href="#play">Player view</a></nav>`;
+  let b='';
+  if(!P)b='<p>Loading the questions…</p>';
+  else if(sub==='pack')b=packHTML();
+  else if(S.phase==='lobby')b=`
+   <h2 class="q">Set up the game</h2>
+   <div class="row">${[0,1].map(i=>`<label for="tn${i}">Team ${i+1} name<input id="tn${i}" data-t="${i}" maxlength="22" value="${e(T(i))}"></label>`).join('')}</div>
+   <div><h3>Rounds</h3><div class="chips">${[3,4,5,6,8].map(n=>btn('rounds',n,S.rounds===n?'lit':'',n)).join('')}</div></div>
+   <div><h3>Questions</h3><div class="chips">${btn('real',`Everything (${P.main.length})`,L.real?'':'lit',0)}${btn('real',`Real polls only (${P.main.filter(q=>q.src).length})`,L.real?'lit':'',1)}</div></div>
+   <div><h3>Subjects</h3><div class="chips">${btn('sub','All',picked().length?'':'lit',-1)}${SUBS().map((x,i)=>btn('sub',e(x),picked().includes(x)?'lit':'',i)).join('')}</div><p class="note" style="margin-top:6px">Pick as many as you like. You can also let a team choose the subject each round.</p></div>
+   ${joinHTML()}
+   ${btn('start','Start the game','green','',!P.main.length)}${btn('pack','See and edit the questions')}
+   <p class="note">Keep this page open while you play: it decides who buzzed first. No phones? Use the shared buzzer on one tablet, or tap who buzzed yourself.</p>`;
+  else if(S.phase==='final')b=finalHostHTML();
+  else if(S.phase==='end')b=`<h2 class="q">That’s the game</h2>${scores()}${btn('again','Play again with new questions','green')}${btn('undo','Undo')}`;
+  else{
+    const q=cur(),fresh=!S.slots.some(Boolean)&&S.ctl===null&&!S.lost;
+    const n=q?.a.length||0,got=S.slots.filter(Boolean).length,next=S.won!==null?(S.round<S.rounds?btn('next','Next round','green'):P.dash.length<5?btn('end','Finish','green'):btn('final','Final sprint','green')):S.sug!==null&&S.pot?btn('win',`Give ${S.pot*S.mult} to ${e(T(S.sug))}`,'gold',S.sug):S.open?btn('shut','Close buzzers'):btn('arm',S.buzz?'Reopen buzzers':'Open buzzers',S.ctl===null&&!S.buzz?'gold':'');
+    b=`<div class="bar"><button data-a="miss" data-i="" class="red" ${S.won!==null||S.sug!==null?'disabled':''}>${CROSS}<span>Wrong buzzer${S.ctl!==null&&!S.steal?` ${S.lost}/3`:''}</span></button>${next}${btn('undo','Undo','','',!undo.length)}</div>
+    <div class="tip" role="status">${e(tipText())}</div>
+    <div><p>Round ${S.round} of ${S.rounds}${S.sub?`, ${e(S.sub)}`:''}</p><h2 class="q">${e(q?.q||'This question was deleted')}</h2><p class="note">${q?.src?`Real poll: ${e(q.src)}. `:'Points are a guess, not a poll.'}</p></div>
+    ${S.won===null&&S.ctl===null&&S.buzz?`<div><h3>Who’s playing?</h3><div class="row">${[0,1].map(i=>btn('ctl',e(T(i)),S.buzz.t===i?'gold':'',i)).join('')}</div></div>`:''}
+    <div><h3>Tap right answers (${got} of ${n})</h3><div class="ans">${(q?.a||[]).map((a,i)=>`<button data-a="show" data-i="${i}" class="${S.slots[i]?'lit':''}" ${S.slots[i]?'disabled':''}><b>${S.slots[i]?'✓':i+1}</b><span>${e(a[0])}</span><i>${e(a[1])}</i></button>`).join('')}</div></div>
+    ${S.won!==null&&got<n?btn('rest','Show the rest'):''}
+    ${S.won!==null&&S.round>=S.rounds?btn('end','Finish here'):''}
+    ${S.won===null&&(fresh||!S.q)?`<div class="row">${S.q?'':btn('ask','Show the question')}${fresh?btn('swap','Swap question'):''}</div>`:''}
+    ${S.ctl===null&&S.won===null&&!S.buzz?`<div><h3>No phones? Tap who buzzed</h3><div class="row">${[0,1].map(i=>btn('man',e(T(i)),'',i)).join('')}</div></div>`:''}
+    ${fresh&&!S.buzz&&!S.open?`<div><h3>Change the subject</h3><div class="chips">${SUBS().map((x,i)=>btn('subj',`${e(x)} (${left(x)} left)`,S.sub===x?'lit':'',i)).join('')}</div></div>`:''}
+    ${S.won===null&&S.ctl!==null?`<div><h3>Playing now</h3><div class="row">${[0,1].map(i=>btn('ctl',e(T(i)),S.ctl===i?'lit':'',i)).join('')}</div></div>`:''}
+    ${S.won===null&&S.pot?`<div><h3>Give the ${S.pot*S.mult} points to</h3><div class="row">${[0,1].map(i=>btn('win',e(T(i)),'',i)).join('')}</div></div>`:''}
+    ${S.won===null?`<div><h3>Points this round</h3><div class="chips">${[1,2,3].map(n=>btn('mult',['','Normal','Double','Triple'][n],S.mult===n?'lit':'',n)).join('')}</div></div>`:''}
+    ${scores()}<details data-d="who" ${opened.who?'open':''}><summary>Add or move players</summary>${joinHTML()}</details>
+    <details data-d="more" ${opened.more?'open':''}><summary>More</summary><div class="row">${btn('pack','Questions')}${btn('final','Skip to the final sprint','','',P.dash.length<5)}${btn('reset','Start over')}</div></details>`;
+  }
+  return `<div class="host">${nav}<div class="wrap">${b}</div></div>`;
+}
+const scores=()=>`<div class="sc">${[0,1].map(i=>`<div class="${S.ctl===i?'on':''}">${e(T(i))}<b>${S.teams[i].s}</b><div class="row"><button data-a="adj" data-i="${i}" data-n="-5" aria-label="Take 5 from ${e(T(i))}">−5</button><button data-a="adj" data-i="${i}" data-n="5" aria-label="Give 5 to ${e(T(i))}">+5</button></div></div>`).join('')}</div>`;
+function finalHostHTML(){
+  const w=L.who;
+  return `<div class="bar"><button data-a="miss" data-i="" class="red">${CROSS}<span>Wrong buzzer</span></button>${btn('undo','Undo','','',!undo.length)}</div><div class="tip">${e(tipText())}</div><h2 class="q">The final sprint</h2><p>Two players from the winning team answer the same five questions, one at a time. 200 points between them wins. Send the second player out of the room first.</p>
+  <div class="row">${btn('who','Player 1',w===0?'lit':'',0)}${btn('who','Player 2',w===1?'lit':'',1)}</div>
+  <div class="row">${S.final.timer?btn('stop','Stop the clock','red')+'<span class="clock"></span>':btn('go',`Start ${w?25:20} seconds`,'gold')}${btn('cover',L.cover?'Uncover player 1':'Hide player 1’s answers',L.cover?'lit':'')}</div>
+  ${L.dash.map((id,i)=>{const q=P.dash.find(x=>x.id===id),p=L.picks[w][i],o=w?L.picks[0][i]:null;return `<div><h3>${i+1}. ${e(q?.q)}</h3><div class="chips">${(q?.a||[]).map((a,j)=>`<button data-a="pk" data-i="${i}" data-n="${j}" class="${p&&p[0]===a[0]?'lit':''}" ${o&&o[0]===a[0]?'disabled':''}>${e(a[0])} ${o&&o[0]===a[0]?'(taken)':e(a[1])}</button>`).join('')}<button data-a="pk" data-i="${i}" data-n="-1" class="${p&&!p[1]?'lit':''}">Not on the list</button><button data-a="fshow" data-i="${i}" class="gold" ${p&&!L.shown[w][i]?'':'disabled'}>${L.shown[w][i]?'On the board':'Show on board'}</button></div></div>`}).join('')}
+  <h2>${S.final.total} of 200</h2><div class="row">${btn('end','Finish the game','green')}</div>`;
+}
+const packHTML=()=>`<h2 class="q">Questions</h2><p>One answer per line, then an equals sign and its points. Questions marked “real poll” use published figures, scaled to about 100. The rest are guesses.</p>${btn('back','Back to the game','green')}
+ ${['main','dash'].map(k=>`<h2>${k==='main'?'Round questions':'Final sprint questions'}</h2>${btn('add','Add a question','',k)}<div>${P[k].map((q,i)=>`<details ${q.open?'open':''}><summary>${e(q.q||'New question')}${q.src?' (real poll)':''}${L.used.includes(q.id)?' (played)':''}</summary><div class="stack"><label for="q-${q.id}">Question<input id="q-${q.id}" value="${e(q.q)}"></label>${k==='main'?`<label for="s-${q.id}">Subject<input id="s-${q.id}" maxlength="24" value="${e(q.s||'')}"></label>`:''}<label for="a-${q.id}">Answers<textarea id="a-${q.id}" rows="8">${e(q.a.map(a=>a.join(' = ')).join('\n'))}</textarea></label><div class="row"><button data-a="qsave" data-i="${i}" data-n="${k}" class="gold">Save</button>${k==='main'&&S.phase==='round'?`<button data-a="qplay" data-i="${i}">Play this one now</button>`:''}<button data-a="qdel" data-i="${i}" data-n="${k}">Delete</button></div></div></details>`).join('')}</div>`).join('')}`;
+
+const subj=q=>q.s||'Other',ok=q=>q.a.length&&(!L.real||q.src),SUBS=()=>[...new Set((P?.main||[]).filter(ok).map(subj))].sort(),picked=()=>(L.subs||[]).filter(x=>SUBS().includes(x));
+const left=x=>P.main.filter(q=>ok(q)&&subj(q)===x&&!L.used.includes(q.id)).length;
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function deal(q,only){
+  if(!q){const w=only?[only]:picked(),pool=P.main.filter(x=>ok(x)&&(!w.length||w.includes(subj(x))));let c=pool.filter(x=>!L.used.includes(x.id));if(!c.length){L.used=L.used.filter(id=>!pool.some(x=>x.id===id));c=pool.filter(x=>x.id!==L.qid)}q=shuffle(c)[0]||pool[0]||P.main[0]}
+  L.qid=q.id;if(!L.used.includes(q.id))L.used.push(q.id);
+  Object.assign(S,{phase:'round',q:'',sub:subj(q),slots:q.a.map(()=>null),hit:0,pot:0,lost:0,ctl:null,steal:false,sug:null,open:false,buzz:null,won:null,final:null});
+}
+function pub(){
+  const f=S.final;f.cover=L.cover;
+  f.rows=[0,1,2,3,4].map(i=>[0,1].map(w=>L.shown[w][i]&&!(w===0&&L.cover)?L.picks[w][i]:null));
+  f.total=[0,1].reduce((s,w)=>s+L.picks[w].reduce((n,p,i)=>n+(p&&L.shown[w][i]?p[1]:0),0),0);
+}
+let sureReset=0;
+const ACT={
+  rounds:i=>commit(()=>S.rounds=+i),
+  start:()=>commit(()=>{S.round=1;S.mult=1;S.teams.forEach(t=>t.s=0);deal()}),
+  ask:()=>commit(()=>S.q=cur()?.q||''),
+  arm:()=>commit(()=>{S.q=S.q||cur()?.q||'';S.arm=Date.now();S.open=true;S.buzz=null}),
+  shut:()=>commit(()=>S.open=false),
+  man:i=>commit(()=>{S.open=false;S.buzz={n:T(i),t:+i}},'buzz'),
+  real:i=>commit(()=>L.real=i==='1'),
+  swap:()=>commit(()=>deal(null,S.sub)),
+  subj:i=>commit(()=>deal(null,SUBS()[i])),
+  sub:i=>commit(()=>{const x=SUBS()[i],p=picked();L.subs=+i<0?[]:p.includes(x)?p.filter(y=>y!==x):[...p,x]}),
+  show:i=>commit(()=>{const a=cur().a[i];S.slots[i]=a;S.q=S.q||cur().q;if(S.won===null){S.hit=(S.hit||0)+1;S.pot+=a[1];if(S.steal)S.sug=1-S.ctl;else if(S.ctl!==null&&S.slots.every(Boolean))S.sug=S.ctl}},'hit'),
+  miss:()=>commit(()=>{if(S.ctl===null)return;if(S.steal)S.sug=S.ctl;else if(++S.lost>=3)S.steal=true},'miss'),
+  ctl:i=>commit(()=>{S.ctl=+i;S.open=false;S.steal=S.lost>=3;S.sug=S.slots.every(Boolean)?+i:null}),
+  mult:i=>commit(()=>S.mult=+i),
+  win:i=>commit(()=>{S.won=+i;S.teams[i].s+=S.pot*S.mult;S.open=false},'win'),
+  rest:()=>commit(()=>S.slots=cur().a.map(a=>a),'hit'),
+  next:()=>commit(()=>{S.round++;S.mult=S.round===S.rounds?2:1;deal()}),
+  adj:(i,n)=>commit(()=>S.teams[i].s=Math.max(0,S.teams[i].s+ +n)),
+  final:()=>commit(()=>{Object.assign(L,{dash:shuffle(P.dash.filter(q=>q.a.length)).slice(0,5).map(q=>q.id),picks:[[],[]],shown:[[],[]],cover:false,who:0});for(const k of['picks','shown'])L[k]=[Array(5).fill(null),Array(5).fill(null)];Object.assign(S,{phase:'final',open:false,buzz:null,ctl:null,won:null,final:{timer:null}});pub()}),
+  who:i=>commit(()=>L.who=+i),
+  go:()=>commit(()=>S.final.timer={id:Date.now(),secs:L.who?25:20}),
+  stop:()=>commit(()=>S.final.timer=null),
+  cover:()=>commit(()=>{L.cover=!L.cover;pub()}),
+  pk:(i,n)=>commit(()=>{L.picks[L.who][i]=+n<0?['No match',0]:P.dash.find(q=>q.id===L.dash[i]).a[n];pub()}),
+  fshow:i=>{const p=L.picks[L.who][i],was=S.final.total;commit(()=>{L.shown[L.who][i]=true;S.final.timer=null;pub()},p[1]?(was<200&&was+p[1]>=200?'win':'hit'):'miss')},
+  end:()=>commit(()=>{S.phase='end';S.final=null},'win'),
+  again:()=>commit(()=>{S.phase='lobby';S.final=null;S.ctl=S.won=null;S.teams.forEach(t=>t.s=0)}),
+  reset:(i,n,b)=>{if(Date.now()-sureReset>4000){sureReset=Date.now();b.textContent='Tap again to wipe scores';return}ACT.again()},
+  mv:i=>commit(()=>S.mem[i]=1-S.mem[i]),
+  undo:()=>{if(!undo.length)return;const s=S.seq,m=S.mem;[S,L]=JSON.parse(undo.pop());S.mem=m;S.seq=Math.max(Date.now(),s+1);S.fx=null;S.open=false;if(S.final)S.final.timer=null;push();render()},
+  pack:()=>{sub='pack';render();scrollTo(0,0)},back:()=>{sub='';render();scrollTo(0,0)},
+  add:k=>{P[k].unshift({id:'u'+Date.now().toString(36),q:'',a:[],open:1});render()},
+  qsave:(i,k,b)=>{const q=P[k][i],a=$('#a-'+q.id).value.split('\n').map(l=>l.match(/^\s*(.+?)\s*[=:,]\s*(\d+)\s*$/)).filter(Boolean).map(m=>[m[1].slice(0,40),Math.min(+m[2],999)]).sort((x,y)=>y[1]-x[1]).slice(0,8),t=$('#q-'+q.id).value.trim();if(!t||!a.length){b.textContent='Needs a question and answers';return}if(JSON.stringify(q.a)!==JSON.stringify(a))delete q.src;q.q=t;q.a=a;const sb=$('#s-'+q.id)?.value.trim();if(sb)q.s=sb;else delete q.s;delete q.open;savePack();b.textContent='Saved';b.closest('details').querySelector('summary').textContent=t;$('#a-'+q.id).value=a.map(x=>x.join(' = ')).join('\n')},
+  qplay:i=>{const q=P.main[i];if(!q.a.length)return;sub='';commit(()=>deal(q));scrollTo(0,0)},
+  qdel:(i,k,b)=>{if(b.dataset.sure){P[k].splice(i,1);savePack();render()}else{b.dataset.sure=1;b.textContent='Tap again to delete'}},
+};
+const savePack=()=>save('host/pack',{main:P.main.filter(q=>q.a.length).map(({id,q,a,s,src})=>({id,q,a,...(s&&{s}),...(src&&{src})})),dash:P.dash.filter(q=>q.a.length).map(({id,q,a})=>({id,q,a}))});
+
+/* views */
+const homeHTML=()=>`<div class="wrap mid">${STAR.replace('class="star"','')}<h1>Top of the Tree</h1><div class="stack"><a class="btn gold" href="#host">Run the game as quizmaster</a><a class="btn" href="#board">Put the board on a big screen</a><a class="btn" href="#table">Turn this device into a shared buzzer</a><a class="btn dark" href="#play">Join as a player</a></div><p class="note">Only you can open the quizmaster page. Everyone else lands straight on the player page.</p></div>`;
+let drawn='';
+function render(){
+  if(!ready)return;sync();
+  if(view==='play'&&!me.j&&drawn==='join'){fx();return}
+  const f=document.activeElement?.dataset||{},key=f.a&&`[data-a="${f.a}"][data-i="${f.i||''}"]`;
+  document.body.className=view==='board'?'tv':view==='play'&&me.j?'pl':view==='table'?'tab':'';
+  app.innerHTML=view==='home'?homeHTML():view==='host'?(isHost?hostHTML():'<div class="wrap mid"><h1>Quizmaster only</h1><p>This page belongs to whoever is running the game.</p><a class="btn gold" href="#play">Join as a player</a></div>'):view==='board'?boardHTML()+(ac?'':'<button id="snd" class="gold" data-a="snd">Turn on sound</button>'):view==='table'?tableHTML():playHTML();
+  drawn=view==='play'&&!me.j?'join':view;oldSlots=[...S.slots];if(key)try{$(key)?.focus({preventScroll:true})}catch{}
+  roster();fx();
+}
+function route(){const h=location.hash.slice(1).split('-')[0];view=['host','board','table','play','home'].includes(h)?h:isHost?'home':'play';drawn='';sub='';tell();render();assign();judge();roster();scrollTo(0,0);if(view==='board')navigator.wakeLock?.request('screen').catch(()=>{})}
+addEventListener('hashchange',route);
+const HITS={hit:()=>hit(),duo:i=>hit(+i)};
+app.addEventListener('pointerdown',ev=>{const b=ev.target.closest('button[data-a]');if(b&&HITS[b.dataset.a]&&!b.disabled)HITS[b.dataset.a](b.dataset.i)});
+app.addEventListener('click',ev=>{
+  const b=ev.target.closest('button[data-a]');if(!b||b.disabled)return;const{a,i,n}=b.dataset;
+  if(HITS[a])return HITS[a](i);
+  if(a==='snd'){b.remove();SND.hit();return}
+  if(a==='leave'){me.j=false;sent=0;room?.presence({r:null,b:null}).catch(()=>{});render();return}
+  if(isHost&&view==='host'){ACT[a]?.(i,n,b);if(['start','next','final','swap','subj','again','end'].includes(a))scrollTo(0,0)}
+});
+app.addEventListener('change',ev=>{const t=ev.target.dataset.t;if(t!==undefined&&isHost){const v=ev.target.value.trim();if(v)commit(()=>S.teams[t].n=v,'',true);roster()}});
+app.addEventListener('submit',ev=>{ev.preventDefault();const n=$('#nm').value.trim();if(!n){$('#why').textContent='Add your name first.';return}me.n=n;me.j=true;keep();document.activeElement?.blur();tell();render();scrollTo(0,0)});
+
+document.addEventListener('toggle',ev=>{const d=ev.target.dataset?.d;if(d)opened[d]=ev.target.open},true);
+
+/* free web hosts pin a banner over the bottom of the page: measure it and stay clear */
+function foot(){
+  let h=0;const el=document.elementFromPoint(innerWidth/2,innerHeight-3);
+  if(el&&el!==document.body&&el!==document.documentElement&&!el.closest('#app,#net,#bam')){let t=el;while(t.parentElement&&t.parentElement!==document.body&&t.parentElement!==document.documentElement)t=t.parentElement;const b=[el,t].map(x=>x.getBoundingClientRect()).filter(q=>q.height>0&&q.bottom>=innerHeight-6&&q.height<innerHeight*.3).map(q=>innerHeight-q.top);h=b.length?Math.max(...b):0}
+  if(/\.tiiny\.(site|host|co)$/.test(location.hostname))h=Math.max(h,46);
+  document.documentElement.style.setProperty('--foot',Math.ceil(h)+'px');
+}
+foot();setInterval(foot,1000);addEventListener('resize',foot);
+
+/* start */
+const within=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(undefined),ms))]);
+async function connectRoom(){
+  room=await claude.use('room');if(!room)return;
+  room.on('state',m=>take(m.data),()=>{});
+  room.onPeers(c=>{peers=c.peers;assign();judge();roster()},()=>{room=null;render()});
+  tell();render();
+}
+(async()=>{
+  if(!window.claude){ready=true;route();net('Open this from its claude.ai link to play live.');return}
+  user=await within(claude.use('user'),8000);isHost=!!(await within(Promise.resolve(user?.canEdit()),8000));
+  db=await within(claude.use('db'),15000);
+  if(!db){ready=true;route();net('Can’t reach the game. Check you’re signed in to Claude, then reload.');return}
+  const slow=setTimeout(()=>net('Still connecting to the game…'),10000);
+  let first=true;
+  db.doc('live/state').onSnapshot(s=>{
+    if(s.exists)take(s.data());if(s.metadata.fromCache&&first)return;
+    if(first){first=false;clearTimeout(slow);net('');ready=true;route()}
+  },()=>{clearTimeout(slow);net('Lost the game. Reload to rejoin.')});
+  if(!LINK)db.doc('live/link').onSnapshot(s=>{const u=s.exists&&s.data().url;if(u&&/^https:\/\//.test(u)&&u!==LINK){LINK=u;if(view==='host'||view==='board')render()}},()=>{});
+  if(isHost){
+    db.doc('host/live').onSnapshot(s=>{if(s.exists&&!undo.length&&!Q['host/live']?.busy)L=Object.assign(L,JSON.parse(JSON.stringify(s.data())));render2()},()=>{});
+    const p=await db.doc('host/pack').get().catch(()=>null);const d=p?.exists?p.data():{};
+    if(!p)net('Couldn’t load the questions. Reload the page.');
+    P=p?JSON.parse(JSON.stringify({main:d.main||[],dash:d.dash||[]})):null;render();
+  }
+  connectRoom();
+})();
+function render2(){if(view==='host'&&!undo.length&&sub!=='pack'&&S.phase!=='lobby')render()}
+}
+</script></body></html>
